@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0b1217">
+<title>Teseracto Core · Simulador de rack</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./ui.css?v=2">
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="33" height="35" viewBox="0 0 36 38" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="M18 1 34 10 34 28 18 37 2 28 2 10Z M18 1V9 M2 10 9 14 M2 28 9 24 M18 37V29 M34 28 27 24 M34 10 27 14 M9 14 18 9 27 14 27 24 18 29 9 24Z M9 14 18 19 27 14 M18 19V29"/></svg><div>Teseracto <b>Core</b><small>Simulador de rack</small></div></div>
+ <div class="row"><button id="restore">Reiniciar</button><button id="share" class="primary"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="M10 14l4-4m-5-1 3-3a5 5 0 0 1 7 7l-3 3m-1-1-3 3a5 5 0 0 1-7-7l3-3"/></svg>Copiar enlace</button></div>
+</header>
+<main>
+ <section class="graphic">
+ <div id="stage">
+  <canvas id="view" aria-label="Rack en 3D. Arrastra para girar y toca un equipo para seleccionarlo."></canvas>
+  <div class="topbar">
+   <select id="camera" aria-label="Vista de cámara"><option value="iso">Perspectiva</option><option value="top">Superior</option><option value="S">Sur</option><option value="E">Este</option><option value="N">Norte</option><option value="W">Oeste</option><option value="free" disabled>Vista libre</option></select>
+   <div class="row"><button id="shell" aria-pressed="false">Rayos X</button><button id="air" aria-pressed="true"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h8a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3"/></svg>Aire</button></div>
+  </div>
+  <p id="loading" role="status">Cargando modelo…</p>
+  <div class="bottom">
+   <button id="home" title="Centrar el modelo" aria-label="Centrar el modelo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 9V3h6m8 0h6v6m0 6v6h-6m-8 0H2v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
+   <span id="helper">Arrastra para girar · Toca un equipo</span>
+   <div class="row"><button id="minus" aria-label="Alejar">−</button><button id="plus" aria-label="Acercar">+</button></div>
+  </div>
+ </div>
+ <div class="meter">
+  <div class="motion-controls">
+   <div><strong>Animación del aire</strong><p id="motionStatus" role="status">Cargando visualización…</p></div>
+   <button id="pause" class="motion-button" disabled aria-describedby="motionStatus">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="motionIcon" d="M9 5v14m6-14v14"/></svg><span id="motionLabel">Pausar animación</span>
+   </button>
+  </div>
+  <div class="instrument">
+   <label for="power" class="line"><span>Extractor <span class="dim">Ø200 mm</span></span><output id="rate" for="power"></output></label>
+   <div class="line"><button id="fan" title="Encender o apagar extractor" aria-label="Extractor" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10m5-7a9 9 0 1 1-10 0"/></svg></button><input type="range" min="0" max="100" step="1" value="75" id="power"></div>
+  </div>
+  <div class="instrument">
+   <div class="line"><span>Flujo relativo</span><output id="flow"></output></div>
+   <div class="track"><div id="fill"></div></div>
+   <div class="line"><span id="diff"></span><button class="link" id="compare">Fijar referencia</button></div>
+  </div>
+ </div>
+ <div class="legend"><i></i>Entrada <i></i>Extracción<button class="link" id="explain">Cómo se calcula</button></div>
+ </section>
+ <aside>
+ <div class="line"><h1>Distribución</h1><span id="total"></span></div>
+ <p class="muted" id="capacity"></p>
+ <div id="core"></div>
+ <div id="matrix"></div>
+ <div id="picker"></div>
+ <p id="error" role="alert"></p>
+ <div id="local"></div>
+ </aside>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="info"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form>
+<h2>Cómo leer el rack</h2>
+<h3>El flujo es un índice, no una medición</h3>
+<p>100 representa este modelo vacío con el extractor al máximo. La consigna del ventilador escala el índice de forma lineal. Al apagarlo, solo se detiene el flujo forzado: no calculamos convección natural. Fija una referencia y cambia la distribución para ver la diferencia en puntos.</p>
+<h3>Qué cambia con los equipos</h3>
+<p>Una malla de 20 mm aproxima los caminos entre entradas laterales e inferiores y el extractor superior. Resolvemos un potencial en celdas libres con resistencia uniforme; los volúmenes ocupados bloquean el paso. Las trazas muestran rutas posibles y su velocidad es ilustrativa. No representan la temperatura.</p>
+<p>Idealizamos la entrada por debajo de 80 mm sobre el centro y la base como disco. Se simplifican el bastidor interior y los equipos. Se omiten cables, puntales, perfiles exteriores y la curva real del ventilador. No es CFD ni valida refrigeración o carga estructural.</p>
+<h3>Geometría y montaje</h3>
+<p>Marco de 520 mm, cubo interior de 300 mm, ocho puntales y uniones esquemáticas. Reservamos un volumen central de 240 × 200 × 240 mm y tres posiciones por cara de 260 × 60 × 80 mm. La posición física de rieles y soportes es orientativa. Revisa fijaciones y holguras reales antes de fabricar.</p>
+<p>Las dimensiones y potencias son ejemplos editables por módulo. El bloque de tres Mini-PC ocupa una posición. Los vatios suman solo los equipos, sin extractor ni pérdidas; no intervienen en el índice.</p>
+<h3>Enlace y privacidad</h3><p>El enlace guarda el montaje y la consigna, no la vista ni la referencia. Quien lo reciba necesitará acceso al sitio si es privado. Abrirlo no reemplaza el montaje local hasta que hagas un cambio.</p>
+</dialog>
+<dialog id="ask"><h2>¿Restablecer el montaje?</h2><p>Volverás al ejemplo inicial y al 75 % de ventilación.</p><form method="dialog" class="row"><button>Cancelar</button><button class="primary" id="confirm">Restablecer</button></form></dialog>
+<dialog id="manual"><form method="dialog"><button class="close" aria-label="Cerrar">×</button></form><h2>Enlace del montaje</h2><p>Copia el enlace para compartir esta configuración.</p><input id="url" readonly aria-label="Enlace del montaje"></dialog>
+<script type="module" src="./app.js?v=2"></script>
+</body></html>
